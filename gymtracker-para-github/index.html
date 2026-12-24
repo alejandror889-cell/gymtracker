@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#081222" />
+  <meta name="description" content="GymTracker Táctico: plan semanal, series, cargas, guías animadas offline, temporizador real y reglas de seguridad." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GymTracker Táctico</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ENCABEZADO FIJO LIMPIO Y FÁCIL DE ENTENDER -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>GYMTRACKER <span>TÁCTICO</span></h1>
+            <p id="header-subtitle">Rutina diaria • Sin internet</p>
+          </div>
+        </div>
+        <div class="status-chips">
+          <button type="button" id="btn-wakelock-chip" class="chip-btn" data-action="toggle-wakelock" title="Mantener pantalla encendida">
+            <span id="wakelock-dot" class="status-dot"></span>
+            <span id="wakelock-text">Pantalla</span>
+          </button>
+          <span id="offline-chip" class="chip-static" title="Estado de conexión">Local</span>
+        </div>
+      </div>
+
+      <!-- ACCIONES PRINCIPALES -->
+      <div class="header-actions" role="toolbar" aria-label="Herramientas">
+        <button type="button" class="tool-btn tool-btn-accent" data-action="open-modal" data-modal="daily">
+          <span aria-hidden="true">📋</span>
+          <span>Diario</span>
+        </button>
+        <button type="button" class="tool-btn" data-action="open-modal" data-modal="backup">
+          <span aria-hidden="true">💾</span>
+          <span>Respaldo</span>
+        </button>
+        <button type="button" class="tool-btn" data-action="open-modal" data-modal="settings">
+          <span aria-hidden="true">⚙️</span>
+          <span>Ajustes</span>
+        </button>
+        <button type="button" class="tool-btn" data-action="open-modal" data-modal="sources">
+          <span aria-hidden="true">📚</span>
+          <span>Fuentes</span>
+        </button>
+      </div>
+
+      <!-- PROGRESO SEMANAL GLOBAL -->
+      <div class="global-progress">
+        <div class="progress-row">
+          <span class="progress-label">Progreso de tu semana</span>
+          <span id="global-progress-text" class="progress-value mono">0% (0/0 series)</span>
+        </div>
+        <div class="progress-track">
+          <div id="global-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- PESTAÑAS LUNES A DOMINGO -->
+      <nav id="day-tabs" class="day-tabs no-scrollbar" aria-label="Días de la semana"></nav>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="app-main">
+      <!-- GUÍA RÁPIDA DE 3 PASOS (SE PUEDE OCULTAR) -->
+      <section id="quickstart-bar" class="quickstart-bar" aria-label="Guía rápida">
+        <div class="quickstart-steps">
+          <span class="qs-pill"><b>1</b> Marca series</span>
+          <span class="qs-pill"><b>2</b> Toca “¿Cómo se hace?”</span>
+          <span class="qs-pill"><b>3</b> Descansa abajo</span>
+        </div>
+        <button type="button" class="qs-close" data-action="dismiss-quickstart" aria-label="Ocultar guía rápida">✕</button>
+      </section>
+
+      <!-- PANEL TÁCTICO COMPACTO Y PLEGABLE -->
+      <section class="panel-card" aria-label="Configuración de hoy">
+        <div class="panel-summary-bar">
+          <div class="panel-summary-info">
+            <span class="control-label panel-summary-label">Tu sesión de hoy</span>
+            <div id="panel-summary-pills" class="summary-pills"></div>
+          </div>
+          <button type="button" id="btn-toggle-panel" class="panel-toggle-btn" data-action="toggle-panel" aria-expanded="true">
+            Ocultar
+          </button>
+        </div>
+
+        <div id="panel-controls-body" class="panel-controls-body">
+          <div class="control-group">
+            <div class="control-label">¿Qué actividad hiciste hoy?</div>
+            <div class="seg-grid seg-3" id="tactical-mode-group">
+              <button type="button" class="seg-btn" data-action="set-mode" data-value="normal">Día Normal</button>
+              <button type="button" class="seg-btn" data-action="set-mode" data-value="marcha">Marcha 30kg</button>
+              <button type="button" class="seg-btn" data-action="set-mode" data-value="desfile">Desfile</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">¿Cómo te sientes hoy?</div>
+            <div class="seg-grid seg-3" id="physical-condition-group">
+              <button type="button" class="seg-btn" data-action="set-condition" data-value="optimo">Óptimo</button>
+              <button type="button" class="seg-btn" data-action="set-condition" data-value="fatiga">Fatiga</button>
+              <button type="button" class="seg-btn" data-action="set-condition" data-value="molestia">Golpe</button>
+            </div>
+          </div>
+
+          <div class="control-group control-group-last">
+            <div class="control-label">Módulos extras (opcional)</div>
+            <div class="seg-grid seg-2">
+              <button type="button" id="btn-toggle-kine" class="mod-btn" data-action="toggle-kine">KINE OFF</button>
+              <button type="button" id="btn-toggle-track" class="mod-btn" data-action="toggle-track">PISTA OFF</button>
+            </div>
+            <p class="panel-hint">En Marcha o Desfile la app bloquea Pista automáticamente por seguridad.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- AVISOS DE SEGURIDAD Y PROPUESTAS DE SESIÓN -->
+      <section id="alerts-container" class="alerts-stack" aria-live="polite"></section>
+
+      <!-- TARJETA RESUMEN DEL DÍA -->
+      <section id="day-header-card" class="day-card"></section>
+
+      <!-- FILTROS RÁPIDOS DE BLOQUE -->
+      <section class="filters-section">
+        <div class="filters-header">
+          <span class="control-label">Bloques de hoy</span>
+          <button type="button" id="btn-complete-day" class="text-action-btn" data-action="toggle-day-complete">
+            ✓ Marcar día completo
+          </button>
+        </div>
+        <div id="block-filters" class="block-filters no-scrollbar"></div>
+      </section>
+
+      <!-- LISTA DE EJERCICIOS -->
+      <section id="exercises-container" class="exercises-stack"></section>
+
+      <!-- AVISO MÉDICO SIEMPRE VISIBLE AL PIE -->
+      <footer class="medical-footer">
+        <p><strong>Aviso:</strong> Esta app es una herramienta personal de registro y no diagnostica ni cambia indicaciones médicas o de medicamentos. El dolor manda sobre cualquier progresión. Todos tus datos quedan en este dispositivo.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Guardado</span>
+  </div>
+
+  <!-- BARRA INFERIOR FIJA: TEMPORIZADOR DE HORA REAL -->
+  <div id="timer-dock" class="timer-dock">
+    <div class="timer-top-progress" aria-hidden="true">
+      <div id="timer-progress-fill" class="timer-top-progress-fill" style="width: 0%"></div>
+    </div>
+    <div class="timer-dock-inner">
+      <div id="timer-expanded-panel" class="timer-expanded hidden">
+        <div class="timer-mode-row">
+          <div class="timer-mode-switch">
+            <button type="button" id="mode-countdown-btn" class="timer-mode-btn active" data-action="timer-mode" data-value="countdown">
+              Descanso
+            </button>
+            <button type="button" id="mode-stopwatch-btn" class="timer-mode-btn" data-action="timer-mode" data-value="stopwatch">
+              Cronómetro
+            </button>
+          </div>
+          <label class="switch-label">
+            <input type="checkbox" id="auto-rest-toggle" checked />
+            <span>Auto-descanso</span>
+          </label>
+        </div>
+
+        <div class="timer-switches-row">
+          <label class="switch-label">
+            <input type="checkbox" id="wakelock-toggle" checked />
+            <span>No apagar pantalla</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="notif-toggle" />
+            <span>Avisar por notificación (reloj)</span>
+          </label>
+        </div>
+
+        <div id="presets-row" class="presets-row no-scrollbar">
+          <span class="presets-title">Presets:</span>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="30" data-label="Descanso 30s">30s</button>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="45" data-label="Descanso 45s">45s</button>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="60" data-label="Descanso 60s">60s</button>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="75" data-label="Descanso 75s">75s</button>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="90" data-label="Descanso 90s">90s</button>
+          <button type="button" class="preset-btn" data-action="timer-preset" data-seconds="120" data-label="Descanso 120s">120s</button>
+          <button type="button" class="preset-btn preset-orange" data-action="timer-preset" data-seconds="1620" data-label="Escalera 27:00">27:00</button>
+        </div>
+      </div>
+
+      <div class="timer-main-row">
+        <div class="timer-info">
+          <button type="button" class="timer-expand-btn" data-action="timer-expand" aria-label="Expandir opciones del temporizador">
+            <svg id="timer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            </svg>
+          </button>
+          <div class="timer-readout">
+            <div class="timer-meta">
+              <span id="timer-mode-badge" class="timer-badge">DESCANSO</span>
+              <span id="timer-label" class="timer-label">Listo</span>
+            </div>
+            <div id="timer-display" class="timer-display mono">01:00</div>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button type="button" id="btn-minus-15" class="timer-adj-btn mono" data-action="timer-adjust" data-delta="-15">-15s</button>
+          <button type="button" id="btn-plus-15" class="timer-adj-btn mono" data-action="timer-adjust" data-delta="15">+15s</button>
+          <button type="button" id="btn-timer-toggle" class="timer-play-btn" data-action="timer-toggle">▶ Iniciar</button>
+          <button type="button" class="timer-reset-btn" data-action="timer-reset" aria-label="Reiniciar temporizador">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GUÍA DE TÉCNICA Y MINICLIP AMPLIADO -->
+  <div id="modal-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card modal-card-guide">
+      <div class="modal-head">
+        <div>
+          <h2 id="guide-modal-title">Cómo se hace</h2>
+          <p id="guide-modal-subtitle">Miniclip local y tips de ejecución</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="guide-modal-body"></div>
+      <div class="guide-modal-nav">
+        <button type="button" id="btn-guide-prev" class="secondary-btn" data-action="guide-nav" data-dir="-1">← Anterior</button>
+        <button type="button" id="btn-guide-next" class="primary-btn" data-action="guide-nav" data-dir="1">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTORIAL Y GRÁFICO POR EJERCICIO -->
+  <div id="modal-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="history-modal-title">Historial de ejercicio</h2>
+          <p id="history-modal-subtitle">Evolución local por fecha</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg-grid seg-3" id="chart-metric-tabs">
+          <button type="button" class="seg-btn active" data-action="chart-metric" data-value="maxWeight">Peso máx</button>
+          <button type="button" class="seg-btn" data-action="chart-metric" data-value="maxReps">Reps máx</button>
+          <button type="button" class="seg-btn" data-action="chart-metric" data-value="totalReps">Reps tot.</button>
+        </div>
+        <div id="history-chart-container" class="chart-box"></div>
+        <div class="section-subtitle">Sesiones registradas</div>
+        <div id="history-entries-list" class="history-entries-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONTROL DIARIO Y RESUMEN -->
+  <div id="modal-daily" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="daily-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="daily-modal-title">Control Diario y Resumen</h2>
+          <p id="daily-modal-date">Hoy</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-callout">
+          Las casillas de <strong>proteína</strong>, <strong>medicamento</strong> y <strong>sueño</strong> comienzan <strong>vacías cada día</strong>. Esta app no cambia indicaciones médicas ni de medicamentos.
+        </div>
+
+        <div class="daily-grid">
+          <label class="check-tile">
+            <input type="checkbox" id="daily-protein" />
+            <span>Proteína 120–140g OK</span>
+          </label>
+          <label class="check-tile">
+            <input type="checkbox" id="daily-medication" />
+            <span>Medicamento OK</span>
+          </label>
+          <div class="field-box">
+            <label for="daily-sleep">Sueño (horas)</label>
+            <input type="number" step="0.5" min="0" max="16" id="daily-sleep" inputmode="decimal" placeholder="Ej: 7.5" />
+          </div>
+          <div class="field-box">
+            <label for="daily-forearm">Antebrazo Izquierdo</label>
+            <select id="daily-forearm">
+              <option value="">Sin registrar</option>
+              <option value="Aún se fatiga antes que el derecho">Aún se fatiga antes</option>
+              <option value="Mejorando resistencia y agarre">Mejorando resistencia</option>
+              <option value="Igualado al derecho sin caída">Igualado al derecho</option>
+            </select>
+          </div>
+          <div class="field-box">
+            <label for="daily-hip">Movilidad de Cadera</label>
+            <select id="daily-hip">
+              <option value="">Sin registrar</option>
+              <option value="Con rigidez inicial">Con rigidez inicial</option>
+              <option value="Mejorando rango articular">Mejorando rango</option>
+              <option value="Rango completo sin molestia">Rango completo sin molestia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-box">
+          <label for="daily-notes">Notas del día (molestias, pesos, sensaciones)</label>
+          <textarea id="daily-notes" rows="2" placeholder="Opcional..."></textarea>
+        </div>
+
+        <div class="field-box">
+          <label for="daily-summary-output">Resumen en texto plano (sin IA)</label>
+          <textarea id="daily-summary-output" rows="7" readonly class="mono"></textarea>
+        </div>
+
+        <button type="button" class="primary-btn" data-action="copy-summary">
+          Copiar resumen del día
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="archive-box">
+          <div>
+            <h3>Ciclo semanal</h3>
+            <p>Guarda el resumen de la semana y limpia los checks manteniendo tus pesos y el historial por ejercicio.</p>
+          </div>
+          <button type="button" id="btn-archive-week" class="secondary-warn-btn" data-action="archive-week">
+            Guardar semana y reiniciar checks
+          </button>
+          <div id="weekly-archive-list" class="archive-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESPALDO Y MIGRACIÓN -->
+  <div id="modal-backup" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="backup-modal-title">Respaldo y Migración</h2>
+          <p>Todo se guarda localmente en este celular</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="backup-stats-box" class="stats-summary-box"></div>
+
+        <button type="button" class="primary-btn" data-action="export-backup">
+          Exportar copia de seguridad (.json)
+        </button>
+
+        <div class="import-box">
+          <label for="backup-file-input" class="file-btn">
+            Importar copia de seguridad (.json)
+          </label>
+          <input type="file" id="backup-file-input" accept=".json,application/json" class="sr-only" />
+          <p class="helper-text">También puedes importar un archivo JSON exportado del HTML anterior.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="migration-box">
+          <h3>Migración desde el HTML anterior</h3>
+          <p id="legacy-migration-status" class="helper-text"></p>
+          <p class="helper-text">
+            Nota técnica: si antes abrías el HTML como archivo local (<code>file://</code>) o desde otra dirección web, el navegador impide leer sus datos automáticamente por seguridad. En ese caso puedes pegar aquí el JSON exportado de <code>gymtracker_tactico_vacaciones_v1</code> o empezar limpio desde cero.
+          </p>
+          <textarea id="legacy-json-input" rows="3" placeholder="Opcional: pega aquí el JSON del HTML anterior..."></textarea>
+          <button type="button" class="secondary-btn" data-action="import-legacy-text">
+            Importar JSON pegado
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTES Y UMBRALES EDITABLES -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="settings-modal-title">Ajustes y Umbrales Editables</h2>
+          <p>Puntos de partida editables, no verdades científicas</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-callout">
+          La app propone un ajuste, te muestra el motivo y tú <strong>aceptas o rechazas</strong>. Puedes editar estos umbrales en cualquier momento.
+        </div>
+
+        <label class="check-tile">
+          <input type="checkbox" id="setting-deload-active" />
+          <span>Activar <strong>semana suave</strong> (bloquea subidas de carga)</span>
+        </label>
+
+        <div class="settings-grid">
+          <div class="field-box">
+            <label for="th-max-rpe">Esfuerzo máx. para subir (1–10)</label>
+            <input type="number" id="th-max-rpe" min="1" max="10" step="1" />
+          </div>
+          <div class="field-box">
+            <label for="th-min-inc">Carga mínima disponible (kg)</label>
+            <input type="number" id="th-min-inc" min="0.25" max="20" step="0.25" />
+          </div>
+          <div class="field-box">
+            <label for="th-inc-min">Subida mínima (%)</label>
+            <input type="number" id="th-inc-min" min="1" max="20" step="0.5" />
+          </div>
+          <div class="field-box">
+            <label for="th-inc-max">Subida máxima (%)</label>
+            <input type="number" id="th-inc-max" min="1" max="20" step="0.5" />
+          </div>
+          <div class="field-box">
+            <label for="th-dec-min">Bajada mínima (%)</label>
+            <input type="number" id="th-dec-min" min="1" max="30" step="0.5" />
+          </div>
+          <div class="field-box">
+            <label for="th-dec-max">Bajada máxima (%)</label>
+            <input type="number" id="th-dec-max" min="1" max="30" step="0.5" />
+          </div>
+          <div class="field-box">
+            <label for="th-below-sessions">Sesiones seguidas bajo rango</label>
+            <input type="number" id="th-below-sessions" min="2" max="6" step="1" />
+          </div>
+          <div class="field-box">
+            <label for="th-fatigue-sets">Series a quitar en fatiga</label>
+            <input type="number" id="th-fatigue-sets" min="1" max="3" step="1" />
+          </div>
+          <div class="field-box">
+            <label for="th-pain-threshold">Dolor para suspender (1–10)</label>
+            <input type="number" id="th-pain-threshold" min="1" max="10" step="1" />
+          </div>
+          <div class="field-box">
+            <label for="th-deload-weeks">Semanas para sugerir semana suave</label>
+            <input type="number" id="th-deload-weeks" min="2" max="8" step="1" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="primary-btn" data-action="save-settings">Guardar umbrales</button>
+          <button type="button" class="secondary-btn" data-action="reset-settings">Restaurar valores</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGLAS Y BASE CIENTÍFICA -->
+  <div id="modal-sources" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sources-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="sources-modal-title">Reglas y Base Científica</h2>
+          <p>Qué viene de una fuente y qué es preferencia mía</p>
+        </div>
+        <button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="sources-modal-content"></div>
+    </div>
+  </div>
+
+  <script src="js/data-plan.js"></script>
+  <script src="js/guides-data.js"></script>
+  <script src="js/motion-clips.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
